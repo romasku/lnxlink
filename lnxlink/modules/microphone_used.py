@@ -1,4 +1,5 @@
 """Monitor if any application is currently accessing the microphone"""
+
 import glob
 import json
 import re
@@ -25,11 +26,14 @@ class Addon:
         """Gather information from the system"""
         if self.use_pactl:
             stdout, _, _ = syscommand(
-                "pactl -f json list source-outputs",
+                "pactl -f json list source-outputs", ignore_errors=True
             )
             # Replace 0,00 values with 0.00
             stdout = re.sub(r"(\s*[+-]?[0-9]+),([0-9]+\s*)", r"\1.\2", stdout)
-            data = json.loads(stdout)
+            try:
+                data = json.loads(stdout)
+            except json.JSONDecodeError:
+                return None
             for output in data:
                 app_name = output.get("properties", {}).get("application.name")
                 if app_name and app_name != "":
